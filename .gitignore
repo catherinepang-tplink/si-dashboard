@@ -1,0 +1,7 @@
+*
+!/.gitignore
+!/app.py
+!/requirements.txt
+!/publish_data/
+/publish_data/*
+!/publish_data/SI.parquet
