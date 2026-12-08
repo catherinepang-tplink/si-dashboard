@@ -82,13 +82,13 @@ for yr in [y-1,y]:
     if mode=='SI' and yr==y: g.loc[g.index>cutoff.month,:]=float('nan')
     if not d.Date.dt.year.eq(yr).any(): g[:]=float('nan')
     monthly[yr]=g
-    fig.add_trace(go.Bar(x=months,y=g.Quantity/1000,name=f'{yr} Units',marker_color='#5596d1' if yr==y else '#ffc000'),secondary_y=True)
+    fig.add_trace(go.Bar(x=months,y=g.Quantity/1000,name=f'{yr} Units',marker_color='#5596d1' if yr==y else '#ffc000',zorder=0),secondary_y=False)
 for yr,g in monthly.items():
-    fig.add_trace(go.Scatter(x=months,y=g.Amount/1e6,name=f'{yr} {sales_label}',mode='lines+markers',line=dict(color='#397fc2' if yr==y else '#ed812c',width=3),marker=dict(symbol='triangle-up' if yr==y else 'circle'),connectgaps=False),secondary_y=False)
+    fig.add_trace(go.Scatter(x=months,y=g.Amount/1e6,name=f'{yr} {sales_label}',mode='lines+markers',line=dict(color='#397fc2' if yr==y else '#ed812c',width=3),marker=dict(symbol='triangle-up' if yr==y else 'circle'),connectgaps=False,zorder=10),secondary_y=True)
 fig.update_layout(barmode='group',height=650,uniformtext=dict(minsize=10,mode='show'),legend=dict(orientation='h',y=-.18),margin=dict(t=40,b=80),hovermode='x unified')
-fig.update_yaxes(title_text='Sales revenue (M USD)',secondary_y=False, rangemode='tozero')
-fig.update_yaxes(title_text='Quantity (K pcs)',secondary_y=True,showgrid=False,rangemode='tozero')
-for axis, column, scale, label in [('yaxis','Amount',1e6,'Revenue axis maximum (M USD)'),('yaxis2','Quantity',1000,'Quantity axis maximum (K pcs)')]:
+fig.update_yaxes(title_text='Sales revenue (M USD)',secondary_y=True, side='left', rangemode='tozero')
+fig.update_yaxes(title_text='Quantity (K pcs)',secondary_y=False,side='right',showgrid=False,rangemode='tozero')
+for axis, column, scale, label in [('yaxis2','Amount',1e6,'Revenue axis maximum (M USD)'),('yaxis','Quantity',1000,'Quantity axis maximum (K pcs)')]:
     peak = max([float(g[column].max()) for g in monthly.values() if g[column].notna().any()] or [0]) / scale
     default = max(1.0, round(peak*1.15, 2))
     upper = st.sidebar.number_input(label, min_value=0.01, value=default, key=f'{view}_{axis}')
@@ -101,13 +101,13 @@ for yr,g in monthly.items():
     for i, (qty, amount) in enumerate(zip(g.Quantity, g.Amount)):
         if pd.notna(qty):
             fig.add_annotation(x=i + (-0.2 if yr==y-1 else 0.2),
-                y=qty/1000, xref='x', yref='y2',
+                y=qty/1000, xref='x', yref='y',
                 ax=0, ay=-13, axref='pixel', ayref='pixel',
                 text=f'{qty/1000:,.2f}' if abs(qty/1000) < 10 else f'{qty/1000:,.0f}', showarrow=True,
                 arrowhead=0, arrowwidth=1, arrowcolor='rgba(0,0,0,0)',
                 standoff=2, font=dict(size=11))
         if pd.notna(amount):
-            fig.add_annotation(x=i, y=amount/1e6, xref='x', yref='y',
+            fig.add_annotation(x=i, y=amount/1e6, xref='x', yref='y2',
                 ax=0, ay=-15 if yr==y else 15, axref='pixel', ayref='pixel',
                 text=f'{amount/1e6:,.2f}', showarrow=True,
                 arrowhead=0, arrowwidth=1, arrowcolor='rgba(0,0,0,0)',
