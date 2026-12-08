@@ -5,3 +5,5 @@
 !/publish_data/
 /publish_data/*
 !/publish_data/SI.parquet
+
+!/publish_data/SO.parquet
