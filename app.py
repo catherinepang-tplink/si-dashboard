@@ -70,7 +70,7 @@ else:
     latest_report = current.ReportEnd.max()
     cutoff = latest_report.date() if pd.notna(latest_report) else None
     seen=set(x.Date.dt.to_period('M'))
-    st.caption(f'Data as of: {cutoff:%m/%d/%Y} | Latest available reporting date for selected team' if cutoff is not None else 'Data as of: unavailable — no valid reporting dates for this team')
+    st.caption(f'Data as of: {cutoff:%m/%d/%Y} | Latest Invoice Date for selected team' if cutoff is not None else 'Data as of: unavailable — no valid reporting dates for this team')
     st.subheader(view+' Trend')
 if mode == "SI": y = cutoff.year
 months=list(calendar.month_abbr)[1:]
