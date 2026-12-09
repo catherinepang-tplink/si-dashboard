@@ -85,6 +85,29 @@ for yr in [y-1,y]:
     fig.add_trace(go.Bar(x=months,y=g.Quantity/1000,name=f'{yr} Units',marker_color='#5596d1' if yr==y else '#ffc000',zorder=0),secondary_y=False)
 for yr,g in monthly.items():
     fig.add_trace(go.Scatter(x=months,y=g.Amount/1e6,name=f'{yr} {sales_label}',mode='lines+markers',line=dict(color='#397fc2' if yr==y else '#ed812c',width=3),marker=dict(symbol='triangle-up' if yr==y else 'circle'),connectgaps=False,zorder=10),secondary_y=True)
+if mode == "SO":
+    # Revenue YoY KPIs use the selected category's latest observed month.
+    latest_month = int(x.loc[x.Date.dt.year.eq(y), 'Date'].dt.month.max()) if x.Date.dt.year.eq(y).any() else None
+    if latest_month is not None:
+        quarter_start = ((latest_month - 1) // 3) * 3 + 1
+        def yoy_card(start, end):
+            a = monthly[y].Amount.loc[start:end]
+            b = monthly[y-1].Amount.loc[start:end]
+            if a.isna().any() or b.isna().any() or b.sum() == 0:
+                return 'N/A', None
+            growth = (a.sum() / b.sum() - 1) * 100
+            return f'{growth:+.1f}%', growth
+        cards = st.columns(3)
+        for card, label, start in zip(cards, ['Month YoY', 'QTD YoY', 'YTD YoY'], [latest_month, quarter_start, 1]):
+            value, growth = yoy_card(start, latest_month)
+            color = '#16803c' if growth is not None and growth > 0 else '#c62828' if growth is not None and growth < 0 else 'inherit'
+            period = months[start-1] if start == latest_month else f'{months[start-1]}–{months[latest_month-1]}'
+            card.markdown(f'<div style="font-size:0.9rem">{label}</div><div style="font-size:1.8rem;font-weight:600;color:{color}">{value}</div>', unsafe_allow_html=True)
+            card.caption(f'{period} {y} vs {y-1}')
+        st.caption('Revenue YoY | Current month may be partial; prior-year comparison uses full calendar months.')
+    else:
+        for card, label in zip(st.columns(3), ['Month YoY', 'QTD YoY', 'YTD YoY']):
+            card.metric(label, 'N/A')
 fig.update_layout(barmode='group',height=650,uniformtext=dict(minsize=10,mode='show'),legend=dict(orientation='h',y=-.18),margin=dict(t=40,b=80),hovermode='x unified')
 fig.update_yaxes(title_text='Sales revenue (M USD)',secondary_y=True, side='left', rangemode='tozero')
 fig.update_yaxes(title_text='Quantity (K pcs)',secondary_y=False,side='right',showgrid=False,rangemode='tozero')
