@@ -86,8 +86,20 @@ for yr in [y-1,y]:
 for yr,g in monthly.items():
     fig.add_trace(go.Scatter(x=months,y=g.Amount/1e6,name=f'{yr} {sales_label}',mode='lines+markers',line=dict(color='#397fc2' if yr==y else '#ed812c',width=3),marker=dict(symbol='triangle-up' if yr==y else 'circle'),connectgaps=False,zorder=10),secondary_y=True)
 if mode == "SO":
-    # Revenue YoY KPIs use the selected category's latest observed month.
-    latest_month = int(x.loc[x.Date.dt.year.eq(y), 'Date'].dt.month.max()) if x.Date.dt.year.eq(y).any() else None
+    # Shared comparison month across SO channels; chart and invoice date are unchanged.
+    available = sorted(d.loc[d.Date.dt.year.eq(y), 'Date'].dt.month.unique().tolist())
+    today = datetime.now(ZoneInfo('America/Los_Angeles')).date()
+    completed = [m for m in available if (y, m) < (today.year, today.month)]
+    default_month = max(completed or available)
+    saved = st.session_state.get('so_comparison_month', default_month)
+    if saved not in available:
+        saved = default_month
+    def save_comparison_month():
+        st.session_state['so_comparison_month'] = st.session_state['so_comparison_widget']
+    latest_month = st.selectbox('YoY Comparison Month', available,
+        index=available.index(saved), format_func=lambda m: f'{calendar.month_name[m]} {y}',
+        key='so_comparison_widget', on_change=save_comparison_month)
+    st.session_state['so_comparison_month'] = latest_month
     if latest_month is not None:
         quarter_start = ((latest_month - 1) // 3) * 3 + 1
         def yoy_card(start, end):
@@ -104,7 +116,7 @@ if mode == "SO":
             period = months[start-1] if start == latest_month else f'{months[start-1]}–{months[latest_month-1]}'
             card.markdown(f'<div style="font-size:0.9rem">{label}</div><div style="font-size:1.8rem;font-weight:600;color:{color}">{value}</div>', unsafe_allow_html=True)
             card.caption(f'{period} {y} vs {y-1}')
-        st.caption('Revenue YoY | Current month may be partial; prior-year comparison uses full calendar months.')
+        st.caption('Revenue YoY | Through selected comparison month. Incomplete months may be partial; prior-year comparison uses full calendar months.')
     else:
         for card, label in zip(st.columns(3), ['Month YoY', 'QTD YoY', 'YTD YoY']):
             card.metric(label, 'N/A')
