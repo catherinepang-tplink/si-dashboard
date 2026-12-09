@@ -55,7 +55,7 @@ if mode=='SI':
         st.stop()
 else:
     st.title('U.S. SO Dashboard')
-    view = st.sidebar.radio('Sales channel', ['DTC POS','DTB POS','AMZ VC POS','AMZ SC POS','Retail POS'])
+    view = st.sidebar.radio('Sales channel', ['DTC POS','DTB POS','AMZ VC POS','AMZ SC POS','Retail POS','ISP POS'])
     try:
         d=load_published((ROOT/'publish_data'/'SO.parquet').read_bytes())
     except Exception as e:
@@ -70,7 +70,7 @@ else:
     latest_report = current.ReportEnd.max()
     cutoff = latest_report.date() if pd.notna(latest_report) else None
     seen=set(x.Date.dt.to_period('M'))
-    st.caption(f'Data as of: {cutoff:%m/%d/%Y} | Latest Invoice Date for selected team' if cutoff is not None else 'Data as of: unavailable — no valid reporting dates for this team')
+    st.caption(f'Data as of: {cutoff:%m/%d/%Y} | Latest Invoice Date for selected team' if cutoff is not None else (f'Latest available month: {current.Date.max():%B %Y} | Exact invoice date unavailable' if view == 'ISP POS' else 'Data as of: unavailable — no valid reporting dates for this team'))
     st.subheader(view+' Trend')
 if mode == "SI": y = cutoff.year
 months=list(calendar.month_abbr)[1:]
