@@ -85,21 +85,26 @@ for yr in [y-1,y]:
     fig.add_trace(go.Bar(x=months,y=g.Quantity/1000,name=f'{yr} Units',marker_color='#5596d1' if yr==y else '#ffc000',zorder=0),secondary_y=False)
 for yr,g in monthly.items():
     fig.add_trace(go.Scatter(x=months,y=g.Amount/1e6,name=f'{yr} {sales_label}',mode='lines+markers',line=dict(color='#397fc2' if yr==y else '#ed812c',width=3),marker=dict(symbol='triangle-up' if yr==y else 'circle'),connectgaps=False,zorder=10),secondary_y=True)
-if mode == "SO":
-    # Shared comparison month across SO channels; chart and invoice date are unchanged.
+if mode in ("SI", "SO"):
+    # Separate comparison month preferences for SI and SO; shared across categories.
+    state_key = f"{mode.lower()}_comparison_month"
+    widget_key = f"{mode.lower()}_comparison_widget"
     available = sorted(d.loc[d.Date.dt.year.eq(y), 'Date'].dt.month.unique().tolist())
     today = datetime.now(ZoneInfo('America/Los_Angeles')).date()
     completed = [m for m in available if (y, m) < (today.year, today.month)]
-    default_month = max(completed or available)
-    saved = st.session_state.get('so_comparison_month', default_month)
+    if mode == 'SI':
+        available = [m for m in available if m <= cutoff.month]
+        completed = [m for m in completed if m < cutoff.month or (m == cutoff.month and cutoff.day == calendar.monthrange(y, m)[1])]
+    default_month = max(completed or available) if available else None
+    saved = st.session_state.get(state_key, default_month)
     if saved not in available:
         saved = default_month
     def save_comparison_month():
-        st.session_state['so_comparison_month'] = st.session_state['so_comparison_widget']
+        st.session_state[state_key] = st.session_state[widget_key]
     latest_month = st.selectbox('YoY Comparison Month', available,
-        index=available.index(saved), format_func=lambda m: f'{calendar.month_name[m]} {y}',
-        key='so_comparison_widget', on_change=save_comparison_month)
-    st.session_state['so_comparison_month'] = latest_month
+        index=available.index(saved) if saved in available else None, format_func=lambda m: f'{calendar.month_name[m]} {y}',
+        key=widget_key, on_change=save_comparison_month)
+    st.session_state[state_key] = latest_month
     if latest_month is not None:
         quarter_start = ((latest_month - 1) // 3) * 3 + 1
         def yoy_card(start, end):
